@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎂 生日快樂，馬Sir！</title>
+<style>
+  :root{
+    --ink:#4a3226; --muted:#c3ac9c;
+    --accent:#ff5f6d; --accent2:#ff8a00;
+    --track:#f0dfd2;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:20px 14px 32px;
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",
+                system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 18% 0%, #ffe0ec 0%, rgba(255,224,236,0) 45%),
+      radial-gradient(circle at 86% 8%, #ffe8c2 0%, rgba(255,232,194,0) 42%),
+      linear-gradient(160deg,#fff8f0,#ffe9d6);
+    overflow-x:hidden;
+  }
+
+  /* ---- 背景飄浮emoji ---- */
+  .bg{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;}
+  .bg span{
+    position:fixed; bottom:-80px; opacity:0;
+    animation-name:floatUp; animation-timing-function:linear; animation-iteration-count:infinite;
+  }
+  @keyframes floatUp{
+    0%  {transform:translateY(0) rotate(0deg);   opacity:0;}
+    10% {opacity:.55;}
+    85% {opacity:.45;}
+    100%{transform:translateY(-112vh) rotate(24deg); opacity:0;}
+  }
+
+  /* ---- 卡片 ---- */
+  .card{
+    position:relative; z-index:1;
+    width:100%; max-width:560px;
+    padding:22px 20px 14px;
+    border-radius:26px;
+    background:rgba(255,255,255,.72);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 18px 50px rgba(214,130,80,.18);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  header{text-align:center;}
+  h1{
+    margin:0 0 6px; font-size:clamp(1.4rem,5.4vw,1.85rem); letter-spacing:.02em;
+    background:linear-gradient(120deg,#ff5f6d,#ff8a00);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{margin:0 0 10px; font-size:.86rem; color:#b99e8d; letter-spacing:.06em;}
+
+  /* ---- 歌詞 ---- */
+  .lyric-box{
+    position:relative;
+    height:min(42vh,300px);
+    overflow-y:auto;
+    padding:110px 6px;
+    text-align:center;
+    scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 13%, #000 87%, transparent 100%);
+            mask-image:linear-gradient(to bottom, transparent 0, #000 13%, #000 87%, transparent 100%);
+  }
+  .lyric-box::-webkit-scrollbar{display:none;}
+
+  .sec{
+    font-size:.72rem; letter-spacing:.22em; color:#d9a57f;
+    margin:14px 0 4px; text-transform:uppercase;
+  }
+  .line{
+    display:block; width:100%; margin:0; padding:8px 6px;
+    -webkit-appearance:none; appearance:none;
+    background:transparent; border:0; border-radius:12px;
+    font:inherit; font-size:1.02rem; line-height:1.45;
+    color:var(--muted); cursor:pointer; opacity:.9;
+    transition:color .25s, font-size .25s, opacity .25s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .line:hover{color:#ad917f;}
+  .line.past{color:#d3c0b3;}
+  .line.active{
+    font-size:1.42rem; font-weight:800; opacity:1;
+    color:transparent; -webkit-text-fill-color:transparent;
+    background-color:transparent;
+    background-image:linear-gradient(90deg,
+        var(--accent) 0%, var(--accent2) var(--p,0%),
+        #d6c2b4 var(--p,0%), #d6c2b4 100%);
+    -webkit-background-clip:text; background-clip:text;
+  }
+  .inst{
+    margin:16px 0 4px; font-size:.8rem; letter-spacing:.16em; color:#c8b0a2;
+    opacity:.7; transition:color .3s, opacity .3s, font-size .3s;
+  }
+  .inst .dots{display:inline-block; width:1.2em; text-align:left;}
+  .inst.active{font-size:1rem; opacity:1; color:#d9a57f; letter-spacing:.22em;}
+  .inst.active .dots::after{
+    content:''; animation:instDots 1.2s steps(1,end) infinite;
+  }
+  @keyframes instDots{
+    0%{content:'';} 25%{content:'.';} 50%{content:'..';} 75%{content:'...';}
+  }
+
+  /* ---- 播放器 ---- */
+  .player{display:flex; align-items:center; gap:12px; margin-top:4px;}
+  .play-btn{
+    flex:none; width:56px; height:56px; border-radius:50%; border:0; cursor:pointer;
+    display:grid; place-items:center; font-size:21px; color:#fff; line-height:1;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 8px 20px rgba(255,110,80,.35);
+    transition:transform .12s, box-shadow .2s;
+  }
+  .play-btn:active{transform:scale(.93);}
+  .play-btn.playing{box-shadow:0 8px 20px rgba(255,110,80,.55);}
+
+  .progress-wrap{flex:1; min-width:0;}
+  .range{
+    -webkit-appearance:none; appearance:none; display:block;
+    width:100%; height:8px; margin:0; border-radius:99px; outline:none; cursor:pointer;
+    background:linear-gradient(90deg, var(--accent2) var(--p,0%), var(--track) var(--p,0%));
+  }
+  .range::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:#fff; border:3px solid var(--accent2);
+    box-shadow:0 2px 6px rgba(0,0,0,.18);
+  }
+  .range::-moz-range-thumb{
+    width:12px; height:12px; border-radius:50%; background:#fff;
+    border:3px solid var(--accent2); box-shadow:0 2px 6px rgba(0,0,0,.18);
+  }
+  .time-row{
+    display:flex; justify-content:space-between;
+    margin-top:6px; font-size:.76rem; color:#b39a8a;
+    font-variant-numeric:tabular-nums;
+  }
+  .icon-btn{
+    flex:none; background:none; border:0; padding:6px; border-radius:10px;
+    font-size:1.05rem; line-height:1; cursor:pointer; opacity:.4;
+    transition:opacity .2s, transform .12s;
+  }
+  .icon-btn:active{transform:scale(.92);}
+  .icon-btn[aria-pressed="true"]{opacity:1;}
+  .vol{display:flex; align-items:center; gap:4px; flex:none;}
+  .vol .range{width:58px; height:6px;}
+  .vol .range::-webkit-slider-thumb{width:12px; height:12px; border-width:2px;}
+
+  /* ---- 底部工具 ---- */
+  .tools{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:8px; margin-top:8px;
+  }
+  .link-btn{
+    background:none; border:0; padding:6px 2px; cursor:pointer;
+    font:inherit; font-size:.84rem; color:#c8875f;
+  }
+  .link-btn:hover{color:#a9683f;}
+  .hint{font-size:.76rem; color:#c0a898; text-align:right;}
+
+  /* ---- 校對工具 ---- */
+  .cal-panel{margin-top:10px; padding-top:12px; border-top:1px dashed #ead7c8;}
+  .cal-head{margin:0 0 8px; font-size:.8rem; line-height:1.6; color:#9a7c6b;}
+  .cal-big{
+    display:block; width:100%; margin:0 0 10px; padding:12px 14px;
+    border:0; border-radius:14px; cursor:pointer;
+    font:inherit; font-size:.94rem; font-weight:700; letter-spacing:.02em; color:#fff;
+    background:linear-gradient(135deg,#ff5f6d,#ff8a00);
+    box-shadow:0 6px 16px rgba(255,110,80,.3);
+    text-align:center;
+  }
+  .cal-big:active{transform:scale(.99);}
+  .cal-list{max-height:min(40vh,320px); overflow-y:auto; padding-right:4px;}
+  .cal-row{
+    display:flex; align-items:center; gap:6px;
+    padding:5px 6px; border-radius:10px; font-size:.84rem;
+  }
+  .cal-row.cur{background:#fff3e6; box-shadow:inset 0 0 0 1px #ffd9b8;}
+  .cal-idx{flex:none; width:20px; text-align:right; color:#c0a696; font-variant-numeric:tabular-nums;}
+  .cal-t{
+    flex:none; width:66px; padding:4px 6px;
+    font:inherit; font-size:.82rem; font-variant-numeric:tabular-nums; color:#5b4234;
+    border:1px solid #e8d5c6; border-radius:8px; background:#fff;
+  }
+  .cal-row.bad .cal-t{border-color:#e74c3c; color:#e74c3c;}
+  .cal-txt{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#6b5142;}
+  .cal-row button{
+    flex:none; padding:4px 8px; cursor:pointer;
+    font:inherit; font-size:.78rem; color:#8a6a58;
+    border:1px solid #eedacb; border-radius:8px; background:#fff;
+  }
+  .cal-row button:hover{background:#fff6ef;}
+  .cal-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  .cal-actions button{
+    padding:8px 12px; cursor:pointer; font:inherit; font-size:.82rem; color:#7a5b47;
+    border:1px solid #eedacb; border-radius:10px; background:#fff;
+  }
+  .cal-actions button:hover{background:#fff6ef;}
+
+  /* ---- 彩紙 ---- */
+  .confetti{position:fixed; inset:0; z-index:5; overflow:hidden; pointer-events:none;}
+  .confetti span{position:absolute; top:-44px; animation:fall linear forwards; will-change:transform;}
+  @keyframes fall{
+    to{transform:translateY(112vh) rotate(400deg); opacity:.9;}
+  }
+
+  @media (max-width:430px){
+    .vol{display:none;}
+    .card{padding:18px 14px 12px; border-radius:22px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .bg span{animation:none; opacity:0;}
+    .line{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true"></div>
+
+<main class="card">
+  <header>
+    <h1>🎂 生日快樂，馬Sir！</h1>
+    <p class="sub">Happy Birthday To Ma Sir 🎉</p>
+  </header>
+
+  <div id="lyricBox" class="lyric-box" aria-label="歌詞"></div>
+
+  <section class="player" aria-label="播放器">
+    <button id="playBtn" class="play-btn" type="button" aria-label="播放 / 暫停">▶</button>
+    <div class="progress-wrap">
+      <input id="seek" class="range" type="range" min="0" max="69.4" step="0.01" value="0" aria-label="播放進度">
+      <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+    </div>
+    <button id="loopBtn" class="icon-btn" type="button" aria-label="循環播放" title="循環播放" aria-pressed="true">🔁</button>
+    <div class="vol">
+      <button id="muteBtn" class="icon-btn" type="button" aria-label="靜音" title="靜音">🔊</button>
+      <input id="vol" class="range" type="range" min="0" max="1" step="0.01" value="1" aria-label="音量">
+    </div>
+  </section>
+
+  <div class="tools">
+    <button id="calToggle" class="link-btn" type="button">🎚 歌詞時間校對</button>
+    <span id="hint" class="hint">點歌詞可以跳去該句</span>
+  </div>
+
+  <section id="calPanel" class="cal-panel" hidden>
+    <p class="cal-head">
+      邊聽邊校對：播放到某句開口時，按下面的大掣（或空白鍵）就會記低時間，然後自動跳去下一句。
+      ⏺（每行右邊）可以改任何一句；時間數字亦可以直接打。<br>
+      改完會自動記住（存在瀏覽器）。調好可以「匯出 .srt」留底（字幕格式，每句嘅結束時間 = 下一句嘅開始時間；最後一句到 50.065 秒，之後係純音樂）。
+    </p>
+    <button id="calBig" class="cal-big" type="button">⏺ 標記</button>
+    <div id="calList" class="cal-list"></div>
+    <div class="cal-actions">
+      <button id="calExport" type="button">⬇️ 匯出 .srt</button>
+      <button id="calCopy" type="button">📋 複製時間</button>
+      <button id="calReset" type="button">↺ 還原預設</button>
+    </div>
+  </section>
+</main>
+
+<div id="confetti" class="confetti" aria-hidden="true"></div>
+
+<audio id="audio" src="Bday_SirMa.mp3" preload="metadata"></audio>
+
+<script>
+(function(){
+  'use strict';
+
+  /* =========================================================
+     歌詞同時間（用家自己聽住打嘅，來自 bd_lyrics_ed.srt）
+     每句 t = 開始唱嘅秒數。
+     ========================================================= */
+  var DEFAULT_LINES = [
+    /* 副歌 0.38 – 17.33 */
+    { t: 0.375,  text: 'Happy Birthday To You~' },
+    { t: 2.694,  text: 'Happy Birthday To You~' },
+    { t: 4.552,  text: 'Happy Birthday To Ma Sir~' },
+    { t: 8.81,   text: 'Happy Birthday! Happy Birthday!' },
+    { t: 13.024, text: 'Happy Birthday To Ma Sir~' },
+    /* Rap 17.78 – 26.32 */
+    { t: 17.784, text: '細個同你打過交' },
+    { t: 19.177, text: '又抱過你 話咁快' },
+    { t: 20.287, text: '你就四十歲' },
+    { t: 21.26,  text: 'Happy Birthday' },
+    { t: 22.445, text: 'I wish You' },
+    { t: 23.209, text: '健康又快樂～' },
+    { t: 24.438, text: '要乜就有乜' },
+    { t: 25.28,  text: '生活好輕鬆～' },
+    /* 副歌（重唱）26.46 – 50.07 */
+    { t: 26.46,  text: 'Happy Birthday' },
+    { t: 27.661, text: 'Happy Birthday' },
+    { t: 28.598, text: 'Happy Birthday' },
+    { t: 29.644, text: 'Happy Birthday To Ma Sir~' },
+    { t: 33.893, text: 'Happy Birthday' },
+    { t: 36.032, text: 'Happy Birthday' },
+    { t: 37.921, text: 'Happy Birthday To Ma Sir~' },
+    { t: 42.153, text: 'Happy Birthday' },
+    { t: 44.291, text: 'Happy Birthday' },
+    { t: 46.219, text: 'Happy Birthday To Ma Sir~' }
+  ];
+  /* 最後一句 46.219 – 50.065；50.065 起到首歌完（69.4s）係純音樂（用家確認） */
+  var LYRICS_END = 50.065;
+  /* 段落小標（first = 由第幾句開始），跟住句子時間自動走 */
+  var SECTIONS = [
+    { first: 0,  name: '副歌' },
+    { first: 5,  name: 'Rap' },
+    { first: 13, name: '副歌（重唱）' }
+  ];
+
+  var LS_TIMES = 'bdLyricTimes_v2';
+  var LS_POS   = 'bdResumePos_v1';
+  var LS_VOL   = 'bdVolume_v1';
+
+  var $ = function(s){ return document.querySelector(s); };
+  var audio    = $('#audio');
+  var lyricBox = $('#lyricBox');
+  var playBtn  = $('#playBtn');
+  var seek     = $('#seek');
+  var curTimeEl= $('#curTime');
+  var durTimeEl= $('#durTime');
+  var loopBtn  = $('#loopBtn');
+  var volEl    = $('#vol');
+  var muteBtn  = $('#muteBtn');
+  var hintEl   = $('#hint');
+  var calToggle= $('#calToggle');
+  var calPanel = $('#calPanel');
+  var calList  = $('#calList');
+  var calBig   = $('#calBig');
+
+  var FALLBACK_DUR = 69.4;
+
+  /* ---------------- 歌詞資料 ---------------- */
+  function cloneDefaults(){
+    return DEFAULT_LINES.map(function(l){ return { t: l.t, text: l.text }; });
+  }
+  function loadLines(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_TIMES) || 'null'); } catch(e){}
+    if (Array.isArray(saved) && saved.length === DEFAULT_LINES.length &&
+        saved.every(function(v){ return typeof v === 'number' && isFinite(v); })) {
+      return DEFAULT_LINES.map(function(l, i){
+        return { t: Math.max(0, saved[i]), text: l.text };
+      });
+    }
+    return cloneDefaults();
+  }
+  function saveTimes(){
+    try { localStorage.setItem(LS_TIMES, JSON.stringify(lines.map(function(l){ return r2(l.t); }))); } catch(e){}
+  }
+  function r2(x){ return Math.round(x * 100) / 100; }
+
+  var lines = loadLines();
+  var lineEls = [];
+  var activeIdx = -2;
+  var instEl = null;
+  var instActive = false;
+
+  /* ---------------- 畫歌詞 ---------------- */
+  function buildLyrics(){
+    lyricBox.innerHTML = '';
+    lineEls = [];
+    lines.forEach(function(ln, i){
+      for (var k = 0; k < SECTIONS.length; k++){
+        if (SECTIONS[k].first === i){
+          var d = document.createElement('div');
+          d.className = 'sec';
+          d.textContent = SECTIONS[k].name;
+          lyricBox.appendChild(d);
+        }
+      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'line';
+      b.textContent = ln.text;
+      b.setAttribute('aria-label', '跳到這句：' + ln.text);
+      b.addEventListener('click', function(){ jumpTo(ln.t); });
+      lyricBox.appendChild(b);
+      lineEls.push(b);
+    });
+    /* 歌詞唱完之後（LYRICS_END 到首歌完）係純音樂 */
+    var inst = document.createElement('div');
+    inst.className = 'inst';
+    inst.innerHTML = '🎶 純音樂<span class="dots"></span>';
+    lyricBox.appendChild(inst);
+    instEl = inst;
+  }
+
+  /* ---------------- 時間工具 ---------------- */
+  function duration(){
+    return (isFinite(audio.duration) && audio.duration > 0) ? audio.duration : FALLBACK_DUR;
+  }
+  function fmt(sec){
+    sec = Math.max(0, Math.floor(sec || 0));
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+  function setFill(el, pct){
+    el.style.setProperty('--p', Math.min(100, Math.max(0, pct)).toFixed(1) + '%');
+  }
+  function findActive(cur){
+    if (cur >= LYRICS_END) return -1;   /* 歌詞唱完，之後係純音樂 */
+    var best = -1, bestT = -Infinity;
+    for (var i = 0; i < lines.length; i++){
+      if (lines[i].t <= cur + 0.03 && lines[i].t >= bestT){ bestT = lines[i].t; best = i; }
+    }
+    return best;
+  }
+  function nextTimeOf(t){
+    var nt = Infinity;
+    for (var j = 0; j < lines.length; j++){
+      if (lines[j].t > t + 0.01 && lines[j].t < nt) nt = lines[j].t;
+    }
+    return nt;
+  }
+
+  /* ---------------- 畫歌詞高亮 ---------------- */
+  function scrollToLine(el){
+    var top = el.offsetTop - lyricBox.clientHeight / 2 + el.offsetHeight / 2;
+    lyricBox.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }
+
+  function updateLyrics(cur){
+    var idx = findActive(cur);
+    var inInst = cur >= LYRICS_END;
+    if (instEl && inInst !== instActive){
+      instActive = inInst;
+      instEl.classList.toggle('active', inInst);
+      if (inInst) scrollToLine(instEl);
+    }
+    if (idx !== activeIdx){
+      activeIdx = idx;
+      lineEls.forEach(function(el, i){
+        el.classList.remove('active');
+        el.classList.toggle('past', inInst || (idx >= 0 && lines[i].t < lines[idx].t - 0.01));
+        if (i !== idx) el.style.removeProperty('--p');
+      });
+      if (idx >= 0){
+        var el2 = lineEls[idx];
+        el2.classList.add('active');
+        el2.style.setProperty('--p', '0%');
+        scrollToLine(el2);
+      }
+    }
+    if (idx >= 0 && lineEls[idx]){
+      var start = lines[idx].t;
+      var nt = nextTimeOf(start);
+      var end = Math.min(nt === Infinity ? LYRICS_END : nt, LYRICS_END, duration());
+      var span = Math.max(0.2, end - start);
+      var p = Math.min(100, Math.max(0, (cur - start) / span * 100));
+      lineEls[idx].style.setProperty('--p', p.toFixed(1) + '%');
+    }
+  }
+
+  /* ---------------- 進度條 ---------------- */
+  function updateProgress(cur){
+    var d = duration();
+    seek.max = d;
+    if (!seeking){
+      seek.value = cur;
+      setFill(seek, cur / d * 100);
+    }
+    curTimeEl.textContent = fmt(cur);
+    durTimeEl.textContent = fmt(d);
+  }
+
+  var seeking = false;
+  seek.addEventListener('pointerdown', function(){ seeking = true; });
+  seek.addEventListener('input', function(){
+    var v = parseFloat(seek.value) || 0;
+    setFill(seek, v / duration() * 100);
+    curTimeEl.textContent = fmt(v);
+    try { audio.currentTime = v; } catch(e){}
+    activeIdx = -2;
+    updateLyrics(v);
+  });
+  seek.addEventListener('change', function(){ seeking = false; });
+  seek.addEventListener('pointerup', function(){ seeking = false; });
+  seek.addEventListener('pointercancel', function(){ seeking = false; });
+
+  /* ---------------- 播放 / 暫停 ---------------- */
+  var rafId = 0;
+  function loopFrame(){
+    updateProgress(audio.currentTime);
+    updateLyrics(audio.currentTime);
+    checkCelebrate(audio.currentTime);
+    rafId = requestAnimationFrame(loopFrame);
+  }
+  function startLoop(){ if (!rafId) rafId = requestAnimationFrame(loopFrame); }
+  function stopLoop(){ if (rafId){ cancelAnimationFrame(rafId); rafId = 0; } }
+
+  function play(){ var p = audio.play(); if (p && p.catch) p.catch(function(){}); }
+  function togglePlay(){ if (audio.paused) play(); else audio.pause(); }
+
+  playBtn.addEventListener('click', togglePlay);
+
+  audio.addEventListener('play', function(){
+    playBtn.textContent = '⏸';
+    playBtn.classList.add('playing');
+    startLoop();
+  });
+  audio.addEventListener('pause', function(){
+    playBtn.textContent = '▶';
+    playBtn.classList.remove('playing');
+    stopLoop();
+    updateProgress(audio.currentTime);
+    updateLyrics(audio.currentTime);
+  });
+  audio.addEventListener('ended', function(){
+    stopLoop();
+    playBtn.textContent = '▶';
+    playBtn.classList.remove('playing');
+    updateProgress(audio.currentTime);
+    if (!audio.loop) celebrate();
+  });
+  audio.addEventListener('error', function(){
+    hintEl.textContent = '⚠️ 搵唔到 Bday_SirMa.mp3，請確認佢同 bd.html 放喺同一個資料夾';
+  });
+
+  audio.addEventListener('loadedmetadata', function(){
+    seek.max = duration();
+    var pos = parseFloat(localStorage.getItem(LS_POS) || '0');
+    if (isFinite(pos) && pos > 1 && pos < duration() - 1){
+      try { audio.currentTime = pos; } catch(e){}
+    }
+    activeIdx = -2;
+    updateProgress(audio.currentTime);
+    updateLyrics(audio.currentTime);
+  });
+
+  audio.addEventListener('timeupdate', function(){
+    updateProgress(audio.currentTime);
+    updateLyrics(audio.currentTime);
+    checkCelebrate(audio.currentTime);
+  });
+
+  /* 記住聽到邊 */
+  var lastSaved = -99;
+  audio.addEventListener('timeupdate', function(){
+    var t = audio.currentTime;
+    if (Math.abs(t - lastSaved) > 1){
+      lastSaved = t;
+      try { localStorage.setItem(LS_POS, t.toFixed(1)); } catch(e){}
+    }
+  });
+  window.addEventListener('pagehide', function(){
+    try { localStorage.setItem(LS_POS, audio.currentTime.toFixed(1)); } catch(e){}
+  });
+
+  function jumpTo(t){
+    try { audio.currentTime = Math.min(Math.max(0, t), Math.max(0, duration() - 0.05)); } catch(e){}
+    activeIdx = -2;
+    updateProgress(audio.currentTime);
+    updateLyrics(audio.currentTime);
+    if (audio.paused) play();
+  }
+
+  /* ---------------- 循環 ---------------- */
+  audio.loop = true;
+  loopBtn.addEventListener('click', function(){
+    audio.loop = !audio.loop;
+    loopBtn.setAttribute('aria-pressed', String(audio.loop));
+    loopBtn.title = audio.loop ? '循環播放：開' : '循環播放：關';
+  });
+
+  /* ---------------- 音量 ---------------- */
+  var lastVol = 1;
+  function paintVol(){
+    var v = audio.muted ? 0 : audio.volume;
+    volEl.value = audio.muted ? 0 : audio.volume;
+    setFill(volEl, v * 100);
+    muteBtn.textContent = (audio.muted || audio.volume === 0) ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', String(audio.muted));
+  }
+  volEl.addEventListener('input', function(){
+    var v = parseFloat(volEl.value) || 0;
+    audio.muted = v === 0;
+    audio.volume = v;
+    if (v > 0){ lastVol = v; try { localStorage.setItem(LS_VOL, String(v)); } catch(e){} }
+    paintVol();
+  });
+  muteBtn.addEventListener('click', function(){
+    if (audio.muted || audio.volume === 0){
+      audio.muted = false;
+      audio.volume = lastVol || 1;
+    } else {
+      lastVol = audio.volume;
+      audio.muted = true;
+    }
+    paintVol();
+  });
+  (function initVol(){
+    var v = parseFloat(localStorage.getItem(LS_VOL) || '1');
+    if (isFinite(v) && v >= 0 && v <= 1){
+      audio.volume = v;
+      if (v > 0) lastVol = v;
+    }
+    paintVol();
+  })();
+
+  /* ---------------- 歌詞校對 ---------------- */
+  var calMode = false;
+  var cursor = 0;
+  var calRows = [];
+
+  function buildCalList(){
+    calList.innerHTML = '';
+    calRows = [];
+    lines.forEach(function(ln, i){
+      var row = document.createElement('div');
+      row.className = 'cal-row';
+
+      var idxEl = document.createElement('span');
+      idxEl.className = 'cal-idx';
+      idxEl.textContent = String(i + 1);
+
+      var tIn = document.createElement('input');
+      tIn.className = 'cal-t';
+      tIn.type = 'number';
+      tIn.min = '0'; tIn.max = '999'; tIn.step = '0.05';
+      tIn.value = ln.t.toFixed(2);
+      tIn.setAttribute('aria-label', '第 ' + (i + 1) + ' 句時間（秒）');
+      tIn.addEventListener('change', function(){ setTime(i, parseFloat(tIn.value)); });
+      tIn.addEventListener('focus', function(){ setCursor(i); });
+
+      var txt = document.createElement('span');
+      txt.className = 'cal-txt';
+      txt.textContent = ln.text;
+
+      var goBtn = document.createElement('button');
+      goBtn.type = 'button';
+      goBtn.textContent = '▶';
+      goBtn.title = '跳到這句';
+      goBtn.addEventListener('click', function(){
+        try { audio.currentTime = lines[i].t; } catch(e){}
+      });
+
+      var stBtn = document.createElement('button');
+      stBtn.type = 'button';
+      stBtn.textContent = '⏺ 現在';
+      stBtn.title = '用目前播放時間做這句嘅開始時間';
+      stBtn.addEventListener('click', function(){
+        setTime(i, r2(audio.currentTime));
+        setCursor(Math.min(i + 1, lines.length - 1));
+      });
+
+      row.appendChild(idxEl); row.appendChild(tIn); row.appendChild(txt);
+      row.appendChild(goBtn); row.appendChild(stBtn);
+
+      row.addEventListener('click', function(e){
+        var tag = (e.target.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'button') setCursor(i);
+      });
+
+      calList.appendChild(row);
+      calRows.push(row);
+    });
+    refreshCal();
+  }
+
+  function setCursor(i){
+    cursor = Math.min(Math.max(0, i), lines.length - 1);
+    refreshCal();
+  }
+
+  function refreshCal(){
+    if (!calRows.length) return;
+    calRows.forEach(function(row, i){
+      row.classList.toggle('cur', i === cursor);
+      var tIn = row.querySelector('.cal-t');
+      if (document.activeElement !== tIn) tIn.value = lines[i].t.toFixed(2);
+      row.classList.toggle('bad', i > 0 && lines[i].t <= lines[i - 1].t);
+    });
+    if (calMode){
+      calBig.textContent = '⏺ 標記第 ' + (cursor + 1) + ' 句（空白鍵）：「' + lines[cursor].text + '」';
+      var cur = calRows[cursor];
+      if (cur){
+        var top = cur.offsetTop - calList.clientHeight / 2 + cur.offsetHeight / 2;
+        calList.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+    }
+  }
+
+  function setTime(i, v){
+    if (!isFinite(v)){ refreshCal(); return; }
+    lines[i].t = r2(Math.max(0, v));
+    saveTimes();
+    activeIdx = -2;
+    updateLyrics(audio.currentTime);
+    refreshCal();
+  }
+
+  function stamp(){
+    setTime(cursor, r2(audio.currentTime));
+    if (cursor < lines.length - 1) setCursor(cursor + 1);
+  }
+
+  calBig.addEventListener('click', stamp);
+
+  calToggle.addEventListener('click', function(){
+    calMode = !calMode;
+    calPanel.hidden = !calMode;
+    calToggle.textContent = calMode ? '✅ 完成校對（收埋）' : '🎚 歌詞時間校對';
+    if (calMode) buildCalList();
+  });
+
+  /* SRT 時間：00:00:00,980 */
+  function srtTime(t){
+    var ms = Math.max(0, Math.round(t * 1000));
+    var h = Math.floor(ms / 3600000); ms -= h * 3600000;
+    var m = Math.floor(ms / 60000);   ms -= m * 60000;
+    var s = Math.floor(ms / 1000);    ms -= s * 1000;
+    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' +
+      String(s).padStart(2, '0') + ',' + String(ms).padStart(3, '0');
+  }
+
+  /* 全部歌詞砌成 SRT：每句結束時間 = 下一句開始時間；最後一句到 LYRICS_END（之後係純音樂，唔拉長到首歌完） */
+  function buildSrt(){
+    var sorted = lines.slice().sort(function(a, b){ return a.t - b.t; });
+    return sorted.map(function(l, i){
+      var start = Math.max(0, l.t);
+      var end = (i < sorted.length - 1) ? sorted[i + 1].t : Math.max(LYRICS_END, start + 0.5);
+      if (!(end > start)) end = start + 0.5;
+      return (i + 1) + '\r\n' + srtTime(start) + ' --> ' + srtTime(end) + '\r\n' + l.text + '\r\n';
+    }).join('\r\n');
+  }
+
+  $('#calExport').addEventListener('click', function(){
+    var txt = buildSrt();
+    var blob = new Blob([txt], { type: 'application/x-subrip;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bd_lyrics.srt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+
+  $('#calCopy').addEventListener('click', function(){
+    var txt = JSON.stringify(lines.map(function(l){ return r2(l.t); }));
+    var done = function(){ calBig.textContent = '📋 已複製時間，可以貼返俾我更新預設'; };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ window.prompt('複製呢段時間：', txt); });
+    } else {
+      window.prompt('複製呢段時間：', txt);
+    }
+  });
+
+  $('#calReset').addEventListener('click', function(){
+    if (!window.confirm('還原做預設時間（用家自己聽住打嘅）？你自己之後再改嘅時間會清除。')) return;
+    try { localStorage.removeItem(LS_TIMES); } catch(e){}
+    lines = cloneDefaults();
+    activeIdx = -2;
+    buildLyrics();
+    if (calMode) buildCalList();
+    updateLyrics(audio.currentTime);
+  });
+
+  /* ---------------- 鍵盤 ---------------- */
+  document.addEventListener('keydown', function(e){
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+
+    if (e.code === 'Space' || e.key === ' '){
+      e.preventDefault();
+      if (calMode) stamp(); else togglePlay();
+    } else if (!calMode && e.code === 'ArrowRight'){
+      e.preventDefault();
+      try { audio.currentTime = Math.min(duration(), audio.currentTime + 5); } catch(err){}
+    } else if (!calMode && e.code === 'ArrowLeft'){
+      e.preventDefault();
+      try { audio.currentTime = Math.max(0, audio.currentTime - 5); } catch(err){}
+    }
+  });
+
+  /* ---------------- 彩紙 ---------------- */
+  var celebrated = false;
+  function checkCelebrate(cur){
+    var d = duration();
+    if (cur > d - 1.5 && !celebrated){ celebrated = true; celebrate(); }
+    else if (cur < d - 5) celebrated = false;
+  }
+
+  function celebrate(){
+    var box = $('#confetti');
+    var emojis = ['🎉', '🎊', '🎈', '🎂', '✨', '🎁', '💛'];
+    for (var i = 0; i < 28; i++){
+      var s = document.createElement('span');
+      s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      s.style.left = (Math.random() * 100) + 'vw';
+      s.style.fontSize = (16 + Math.random() * 18) + 'px';
+      s.style.animationDuration = (2.2 + Math.random() * 1.8) + 's';
+      s.style.animationDelay = (Math.random() * 0.6) + 's';
+      box.appendChild(s);
+      (function(el){
+        setTimeout(function(){ el.remove(); }, 5200);
+      })(s);
+    }
+  }
+
+  /* ---------------- 背景飄浮 ---------------- */
+  (function bgFloat(){
+    var box = document.querySelector('.bg');
+    var items = ['🎈', '🎈', '🎂', '🎉', '✨', '🎁', '🎊', '💝', '🎵'];
+    items.forEach(function(em, i){
+      var s = document.createElement('span');
+      s.textContent = em;
+      s.style.left = (4 + i * 11 + Math.random() * 6) + 'vw';
+      s.style.fontSize = (18 + Math.random() * 22) + 'px';
+      s.style.animationDuration = (14 + Math.random() * 10) + 's';
+      s.style.animationDelay = (-Math.random() * 20) + 's';
+      box.appendChild(s);
+    });
+  })();
+
+  /* ---------------- 起動 ---------------- */
+  buildLyrics();
+  updateProgress(0);
+  updateLyrics(0);
+  paintVol();
+})();
+</script>
+</body>
+</html>
